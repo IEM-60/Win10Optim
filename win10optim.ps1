@@ -1397,49 +1397,72 @@ Write-Host
 
 
 # Cortana block
-$BLOCKCORTANA = @"
-///////////////
-///CORTANA ///
-/////////////
+$BLOCKBLOAT = @"
+///////////////////////////
+///BLOATWARE UNINSTALL ///
+/////////////////////////
 "@
 
-Write-Host $BLOCKCORTANA -ForegroundColor blue
-
-# CORTANA BLOCK
+Write-Host $BLOCKBLOAT -ForegroundColor blue
 
 # Import Appx module
 Import-Module Appx -UseWindowsPowerShell
-
-# Check if Cortana is present
-$cortanastat = Get-AppxPackage -AllUsers -Name Microsoft.549981C3F5F10
 Write-Host "Windows PowerShell compatibility session started" -ForegroundColor Yellow
 
-if (-not($cortanastat)) {
-	Write-Host "Cortana already uinstalled" -ForegroundColor Green
-}
+# Apps list
+$BloatApps = @(
+	[PSCustomObject]@{CustomName = "Cortana"; PackgName = "Microsoft.549981C3F5F10"}
+	[PSCustomObject]@{CustomName = "3D Viewer"; PackgName = "Microsoft.3DViewer"}
+	[PSCustomObject]@{CustomName = "Groove"; PackgName = "Microsoft.ZuneMusic"}
+	[PSCustomObject]@{CustomName = "Films & TV"; PackgName = "Microsoft.ZuneVideo"}
+	[PSCustomObject]@{CustomName = "Weather"; PackgName = "Microsoft.BingWeather"}
+	[PSCustomObject]@{CustomName = "Bing News"; PackgName = "Microsoft.BingNews"}
+	[PSCustomObject]@{CustomName = "Maps"; PackgName = "Microsoft.WindowsMaps"}
+	[PSCustomObject]@{CustomName = "People"; PackgName = "Microsoft.People"}
+	[PSCustomObject]@{CustomName = "Skype"; PackgName = "Microsoft.SkypeApp"}
+	[PSCustomObject]@{CustomName = "Phone"; PackgName = "Microsoft.YourPhone"}
+	[PSCustomObject]@{CustomName = "Copilot"; PackgName = "Microsoft.Copilot"}
+	[PSCustomObject]@{CustomName = "New Outlook"; PackgName = "Microsoft.OutlookForWindows"}
+	[PSCustomObject]@{CustomName = "Mail & Calendar"; PackgName = "microsoft.windowscommunicationsapps"}
+	[PSCustomObject]@{CustomName = "OneNote"; PackgName = "Microsoft.Office.OneNote"}
+)
 
-# Prompt to uninstall Cortana
-else {
-	Write-Host "Cortana is installed" -ForegroundColor Magenta
-	$cortanauninstall = Read-Host "Would you like to uninstall Cortana? (Y/N)"
-		
-	if ($cortanauninstall -match "^[Yy]$") {
-		Get-AppxProvisionedPackage -Online | Where-Object DisplayName -eq `
-		"Microsoft.549981C3F5F10" | Remove-AppxProvisionedPackage -Online
-		Get-AppxPackage -AllUsers -Name Microsoft.549981C3F5F10 | Remove-AppxPackage
-		Write-Host "Cortana successfully uninstalled" -ForegroundColor Green
+# Loop start
+ForEach ($BloatApp in $BloatApps) {
+	# Check if app is present
+	$BlotAppStat = Get-AppxPackage -AllUsers -Name $BloatApp.PackgName
+
+	if (-not($BloatAppStat)) {
+		Write-Host "$($BloatApp.CustomName) already uinstalled" -ForegroundColor Green
 	}
-		
+
+	# Prompt to uninstall app
 	else {
-		Write-Host "Cortana was not removed" -ForegroundColor Magenta
+		Write-Host "$($BloatApp.CustomName) is installed" -ForegroundColor Magenta
+		$bloatappuninstall = Read-Host "Would you like to uninstall $($BloatApp.CustomName)? (Y/N)"
+		
+		if ($bloatappuninstall -match "^[Yy]$") {
+			Get-AppxProvisionedPackage -Online | Where-Object DisplayName -eq `
+			$BloatApp.PackgName | Remove-AppxProvisionedPackage -Online
+			Get-AppxPackage -AllUsers -Name $BloatApp.PackgName | Remove-AppxPackage -AllUsers
+		
+			Write-Host "$($BloatApp.CustomName) successfully uninstalled" -ForegroundColor Green
+		}
+		
+		else {
+			Write-Host "$($BloatApp.CustomName) was not removed" -ForegroundColor Magenta
+		}
 	}
 }
+# Done
 
 # Removing Windows PowerShell compatibility session
 Remove-PSSession -Name WinPSCompatSession
 Write-Host "Removed Windows PowerShell compatibility session" -ForegroundColor Yellow
 
 Write-Host
+
+# Cortana registry tweaks
 
 Write-Host "AllowCortana status:" -ForegroundColor blue
 Edit-RegxDW -rpath "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search" `
@@ -1456,6 +1479,19 @@ Write-Host
 Write-Host "AllowCortanaAboveLock status:" -ForegroundColor blue
 Edit-RegxDW -rpath "HKLM:SOFTWARE\Policies\Microsoft\Windows\Windows Search" `
 -rname "AllowCortanaAboveLock" -rvalue 0
+
+# OneDrive Uninstall
+
+# Check for the OneDrive process
+$OneDProcess = Get-Process -Name "OneDrive" -ErrorAction SilentlyContinue
+
+if ($OneDProcess) {
+	Write-Host "The OneDrive process is currently running... Trying to stop it..." -ForegroundColor Magenta
+	Stop-Process -Name "OneDrive" -Force
+	Start-Sleep -Seconds 6
+    Write-Host "OneDrive process terminated" -ForegroundColor Green
+}
+
 
 Write-Host
 Write-Host
@@ -1784,6 +1820,12 @@ Edit-RegxDW -rpath "HKCU:\Software\Policies\Microsoft\Windows\WindowsCopilot" `
 -rname "TurnOffWindowsCopilot" -rvalue 1
 
 Write-Host
+
+Write-Host "ShowCopilotButton status:" -ForegroundColor blue
+Edit-RegxDW -rpath "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" `
+-rname "ShowCopilotButton" -rvalue 0
+
+Write-Host
 Write-Host
 Write-Host
 
@@ -1887,6 +1929,12 @@ Write-Host
 Write-Host "DisableOneSettingsDownloads status:" -ForegroundColor blue
 Edit-RegxDW -rpath "HKLM:\Software\Policies\Microsoft\Windows\DataCollection" `
 -rname "DisableOneSettingsDownloads" -rvalue 1
+
+Write-Host
+
+Write-Host "DisableOneSettingsDownloads status:" -ForegroundColor blue
+Edit-RegxDW -rpath "HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer" `
+-rname "HideSCAMeetNow" -rvalue 1
 
 # Scheduled tasks
 

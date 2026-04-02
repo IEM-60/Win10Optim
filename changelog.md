@@ -1,5 +1,14 @@
 # Win10Optim Changelog
 
+## Win10Optim 00.28.00-Beta - 2026-04-01
+
+### Added:
+- Added and expanded bloatware section
+
+#### Option to modify the following registry keys:
+- HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\ShowCopilotButton
+- HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer\HideSCAMeetNow 
+
 ## Win10Optim 00.27.03-Beta - 2025-10-25
 
 ### Added:
