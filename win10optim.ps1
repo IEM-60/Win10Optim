@@ -1480,6 +1480,8 @@ Write-Host "AllowCortanaAboveLock status:" -ForegroundColor blue
 Edit-RegxDW -rpath "HKLM:SOFTWARE\Policies\Microsoft\Windows\Windows Search" `
 -rname "AllowCortanaAboveLock" -rvalue 0
 
+Write-Host
+
 # OneDrive Uninstall
 
 # Check for the OneDrive process
@@ -1492,6 +1494,77 @@ if ($OneDProcess) {
     Write-Host "OneDrive process terminated" -ForegroundColor Green
 }
 
+# OS architecture check
+$OSArch = (Get-WmiObject Win32_OperatingSystem).OSArchitecture
+# OD Uninstall path
+$ODUninstaller = "$env:SystemRoot\System32\OneDriveSetup.exe"
+# 64 bit check
+if ($OSArch -match "64") {
+    $ODUninstaller = "$env:SystemRoot\SysWOW64\OneDriveSetup.exe"
+}
+
+#Uninstall
+Write-Host
+if (Test-Path $ODUninstaller) {
+    $UninstPrompt = Read-Host "Would you like to uninstall OneDrive? Warning: Files and folders will be deleted (Y/N)"
+    
+    if ($UninstPrompt -match "^[Yy]$"){
+		Write-Host
+		Write-Host "OneDrive will be uninstalled. Please wait..." -ForegroundColor yellow
+		Start-Process $ODUninstaller -ArgumentList "/uninstall /passive" -Wait
+		Write-Host
+		Write-Host "OneDrive was uninstalled" -ForegroundColor green
+		Write-Host
+		Write-Host "Cleaning leftovers..." -ForegroundColor yellow
+		
+		# Auto-start entry removal
+		$AutStartKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+		if (Get-ItemProperty -Path $AutStartKey -Name "OneDrive" -ErrorAction SilentlyContinue) {
+			Remove-ItemProperty -Path $AutStartKey -Name "OneDrive"
+		}
+		
+		else {
+			Write-Host
+			Write-Host "Autostart registry key not present" -ForegroundColor green
+		}
+	
+		# Local config folders removal
+		Write-Host
+		Write-Host "Removing local configuration folders..." -ForegroundColor yellow
+		$ODFolders = @(
+			"$env:LocalAppData\Microsoft\OneDrive",
+			"$env:ProgramData\Microsoft\OneDrive",
+			"$env:UserProfile\OneDrive"
+		)
+		foreach ($ODFolder in $ODFolders) {
+			if (Test-Path $ODFolder) {
+				Remove-Item -Path $ODFolder -Recurse -Force
+			}
+		}
+	}
+
+
+	
+	else {
+		Write-Host
+		Write-Host "No changes were made." -ForegroundColor magenta
+	}
+}
+
+else {
+	Write-Host
+	Write-Host "OneDrive uninstaller not present" -ForegroundColor green
+}
+
+Write-Host
+Write-Host "System.IsPinnedToNameSpaceTree status:" -ForegroundColor blue
+Edit-RegxDW -rpath "HKCU:\Software\Classes\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}" `
+-rname "System.IsPinnedToNameSpaceTree" -rvalue 0
+
+Write-Host
+Write-Host "DisableFileSyncNGSC status:" -ForegroundColor blue
+Edit-RegxDW -rpath "HKLM:\SOFTWARE\Policies\Microsoft\Windows\OneDrive" `
+-rname "DisableFileSyncNGSC" -rvalue 1
 
 Write-Host
 Write-Host

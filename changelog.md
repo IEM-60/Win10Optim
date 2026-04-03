@@ -1,5 +1,15 @@
 # Win10Optim Changelog
 
+## Win10Optim 00.29.00-Beta - 2026-04-03
+
+### Added:
+- OneDrive uninstall section
+
+#### Option to modify the following registry keys:
+- HKCU:\Software\Classes\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}\System.IsPinnedToNameSpaceTree
+- HKLM:\SOFTWARE\Policies\Microsoft\Windows\OneDrive\DisableFileSyncNGSC
+- HKCU:\Software\Microsoft\Windows\CurrentVersion\Run\OneDrive (remove only)
+
 ## Win10Optim 00.28.00-Beta - 2026-04-01
 
 ### Added:
